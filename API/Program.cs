@@ -1,3 +1,4 @@
+using Core.Interfaces;
 using Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,9 +8,27 @@ builder.Services.AddDbContext<StoreContext>(opt =>
 {
   opt.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection"));
 });
+builder.Services.AddScoped<IProductRepository, ProductRepository>();
 
 
 var app = builder.Build();
 app.MapControllers();
+
+try
+{
+  // create a scope when using services outside of dependency injection
+  using var scope = app.Services.CreateScope();
+  var services = scope.ServiceProvider;
+  var context = services.GetRequiredService<StoreContext>();
+  // apply any pending migrations to db (and create db if does not exist)
+  await context.Database.MigrateAsync();
+  await StoreContextSeed.SeedAsync(context);
+
+}
+catch (Exception ex)
+{
+  Console.WriteLine(ex);
+  throw;
+}
 
 app.Run();
