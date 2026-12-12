@@ -1,20 +1,18 @@
+using API.RequestHelpers;
 using Core.Entities;
 using Core.Interfaces;
 using Core.Specifications;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace API.Controllers
 {
-    [ApiController]
-    [Route("api/[controller]")]
-    public class ProductsController(IGenericRepository<Product> repo) : ControllerBase
+    public class ProductsController(IGenericRepository<Product> repo) : BaseApiController
     {
         [HttpGet]
-        public async Task<ActionResult<IReadOnlyList<Product>>> GetProducts(string? brand, string? type, string? sort)
+        public async Task<ActionResult<IReadOnlyList<Product>>> GetProducts([FromQuery] ProductSpecParams specParams)
         {
-            var spec = new ProductSpecification(brand, type, sort);
-            return Ok(await repo.ListAsync(spec));
+            var spec = new ProductSpecification(specParams);
+            return await CreatePagedResults(repo, spec, specParams.PageIndex, specParams.PageSize);
         }
 
         [HttpGet("{id:int}")]
@@ -31,7 +29,7 @@ namespace API.Controllers
             repo.Add(product);
             if (await repo.SaveAllAsync())
             {
-                return CreatedAtAction("GetProduct", new {id = product.Id}, product);
+                return CreatedAtAction("GetProduct", new { id = product.Id }, product);
             }
             return BadRequest("Problem creating product");
         }
@@ -60,7 +58,7 @@ namespace API.Controllers
             {
                 return NoContent();
             }
-            return BadRequest("Problem deleting proudct");
+            return BadRequest("Problem deleting product");
         }
 
         [HttpGet("brands")]

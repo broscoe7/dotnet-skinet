@@ -10,7 +10,7 @@ public class GenericRepository<T>(StoreContext db) : IGenericRepository<T> where
   {
     return await ApplySpecification(spec).ToListAsync();
   }
-  
+
   public async Task<IReadOnlyList<TResult>> ListAsync<TResult>(ISpecification<T, TResult> spec)
   {
     return await ApplySpecification(spec).ToListAsync();
@@ -40,12 +40,12 @@ public class GenericRepository<T>(StoreContext db) : IGenericRepository<T> where
   {
     return await db.Set<T>().ToListAsync();
   }
-  
+
   public async Task<T?> GetEntityWithSpec(ISpecification<T> spec)
   {
     return await ApplySpecification(spec).FirstOrDefaultAsync();
   }
-  
+
   public async Task<TResult?> GetEntityWithSpec<TResult>(ISpecification<T, TResult> spec)
   {
     return await ApplySpecification(spec).FirstOrDefaultAsync();
@@ -66,9 +66,16 @@ public class GenericRepository<T>(StoreContext db) : IGenericRepository<T> where
   {
     return SpecificationEvaluator<T>.GetQuery(db.Set<T>().AsQueryable(), spec);
   }
-  
+
   private IQueryable<TResult> ApplySpecification<TResult>(ISpecification<T, TResult> spec)
   {
     return SpecificationEvaluator<T>.GetQuery<T, TResult>(db.Set<T>().AsQueryable(), spec);
+  }
+
+  public async Task<int> CountAsync(ISpecification<T> spec)
+  {
+    var query = db.Set<T>().AsQueryable();
+    query = spec.ApplyCriteria(query);
+    return await query.CountAsync();
   }
 }
